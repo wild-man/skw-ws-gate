@@ -1,4 +1,4 @@
-use ntex::{SharedCfg, web};
+use ntex::{SharedCfg, tls::Rustls, web};
 
 use skw_lib_shared::{
     APP, AppError,
@@ -43,7 +43,7 @@ async fn main() -> Result<(), AppError> {
         .install_default()
         .expect("unable to install rustls aws-lc-rs CryptoProvider");
 
-    let tls_config = tls::build_rustls_config()?;
+    let tls_config = tls::build_tls_config()?;
 
     let iggy_client = APP.iggy.clone().connect().await?.inner();
 
@@ -63,7 +63,7 @@ async fn main() -> Result<(), AppError> {
                 .service(web::resource("/ws/").route(web::get().to_with_state(ws_index)))
         },
     )
-    .bind_rustls(&bind_addr, &tls_config, SharedCfg::default())
+    .bind_tls(&bind_addr, &tls_config, Rustls, SharedCfg::default())
     .map_err(|e| AppError::Custom(e.to_string()))?
     .workers(workers)
     .run()

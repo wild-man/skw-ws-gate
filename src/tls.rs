@@ -1,24 +1,22 @@
-use rustls::ServerConfig;
-use rustls_pki_types::pem::PemObject;
-use rustls_pki_types::{CertificateDer, PrivateKeyDer};
+use ntex::tls::{server::TlsServerConfig, x509::Identity};
 use skw_lib_shared::prelude::consts::{TLS_CERT_PATH, TLS_KEY_PATH};
 use skw_lib_shared::{APP, AppError};
 
-pub(crate) fn build_rustls_config() -> Result<ServerConfig, AppError> {
+/// Loads the gate's cert chain and PKCS#8 key. Needs the process-default rustls
+/// `CryptoProvider`, so `main` installs it first.
+pub(crate) fn build_tls_config() -> Result<TlsServerConfig, AppError> {
     let cert_path = APP.config.expect_string(TLS_CERT_PATH);
     let key_path = APP.config.expect_string(TLS_KEY_PATH);
 
-    let cert_chain: Vec<CertificateDer<'static>> = CertificateDer::pem_file_iter(&cert_path)
-        .unwrap_or_else(|_| panic!("reading cert file {cert_path}"))
-        .collect::<Result<_, _>>()
-        .unwrap_or_else(|_| panic!("parsing cert file {cert_path}"));
+    let cert = std::fs::read(&cert_path).map_err(|e| AppError::Custom(format!("reading cert file {cert_path}: {e}")))?;
+    let key = std::fs::read(&key_path).map_err(|e| AppError::Custom(format!("reading key file {key_path}: {e}")))?;
 
-    let key = PrivateKeyDer::from_pem_file(&key_path).unwrap_or_else(|_| panic!("reading key file {key_path}"));
+    let identity = Identity::from_pem(&cert, &key).map_err(|e| {
+        AppError::Custom(format!(
+            "loading TLS identity {cert_path} / {key_path}: {e}"
+        ))
+    })?;
 
-    let config = ServerConfig::builder()
-        .with_no_client_auth()
-        .with_single_cert(cert_chain, key)
-        .expect("building rustls ServerConfig from cert/key");
-
-    Ok(config)
+    // ALPN is left empty: `bind_tls` then offers "h2" and "http/1.1"
+    Ok(TlsServerConfig::new(identity))
 }

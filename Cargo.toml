@@ -1,11 +1,11 @@
 [package]
-name = "ws"
+name = "skw-ws-gate"
 version = { workspace = true }
 edition = { workspace = true }
 authors = ["Sergey Kutsenko <sergey.wild.man@gmail.com>"]
 
 [[bin]]
-name = "ws"
+name = "ws-gate"
 path = "src/main.rs"
 
 [dependencies]
@@ -18,7 +18,6 @@ futures = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 rustls = { workspace = true }
-rustls-pki-types = { workspace = true }
 #anyhow = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
